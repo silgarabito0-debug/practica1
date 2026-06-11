@@ -3,117 +3,210 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mini Juego HTML</title>
+<title>Esquiva los Enemigos</title>
+
 <style>
-    body {
-        margin: 0;
-        background: #222;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
-        font-family: Arial, sans-serif;
-        color: white;
-    }
+body{
+    margin:0;
+    background:#111;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    font-family:Arial,sans-serif;
+}
 
-    #game {
-        position: relative;
-        width: 600px;
-        height: 400px;
-        background: #333;
-        border: 3px solid white;
-        overflow: hidden;
-    }
+#game{
+    position:relative;
+    width:500px;
+    height:700px;
+    background:#222;
+    overflow:hidden;
+    border:4px solid white;
+}
 
-    #player {
-        position: absolute;
-        width: 40px;
-        height: 40px;
-        background: dodgerblue;
-        left: 280px;
-        top: 180px;
-    }
+#player{
+    position:absolute;
+    width:50px;
+    height:50px;
+    background:#00aaff;
+    bottom:20px;
+    left:225px;
+    border-radius:10px;
+}
 
-    .coin {
-        position: absolute;
-        width: 25px;
-        height: 25px;
-        background: crimson;
-    }
+.enemy{
+    position:absolute;
+    width:50px;
+    height:50px;
+    background:#ff3333;
+    border-radius:10px;
+}
 
-    #score {
-        position: absolute;
-        top: 10px;
-        left: 10px;
-        font-size: 22px;
-    }
+#score{
+    position:absolute;
+    top:10px;
+    left:10px;
+    color:white;
+    font-size:24px;
+    z-index:10;
+}
+
+#gameOver{
+    position:absolute;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,.85);
+    color:white;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    z-index:100;
+}
+
+button{
+    padding:10px 20px;
+    font-size:18px;
+    cursor:pointer;
+}
 </style>
 </head>
 <body>
 
 <div id="game">
+
     <div id="score">Puntos: 0</div>
+
     <div id="player"></div>
+
+    <div id="gameOver">
+        <h1>GAME OVER</h1>
+        <h2 id="finalScore"></h2>
+        <button onclick="restart()">Jugar otra vez</button>
+    </div>
+
 </div>
 
 <script>
 const game = document.getElementById("game");
 const player = document.getElementById("player");
 const scoreText = document.getElementById("score");
+const gameOverScreen = document.getElementById("gameOver");
+const finalScore = document.getElementById("finalScore");
 
-let x = 280;
-let y = 180;
+let playerX = 225;
 let score = 0;
-const speed = 10;
+let gameRunning = true;
+let enemySpeed = 4;
 
-function createCoin() {
-    const coin = document.createElement("div");
-    coin.classList.add("coin");
+const keys = {};
 
-    coin.style.left = Math.random() * 575 + "px";
-    coin.style.top = Math.random() * 375 + "px";
-
-    game.appendChild(coin);
-}
-
-createCoin();
-
-document.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft") x -= speed;
-    if (e.key === "ArrowRight") x += speed;
-    if (e.key === "ArrowUp") y -= speed;
-    if (e.key === "ArrowDown") y += speed;
-
-    x = Math.max(0, Math.min(560, x));
-    y = Math.max(0, Math.min(360, y));
-
-    player.style.left = x + "px";
-    player.style.top = y + "px";
-
-    checkCollision();
+document.addEventListener("keydown", e=>{
+    keys[e.key] = true;
 });
 
-function checkCollision() {
-    const coins = document.querySelectorAll(".coin");
+document.addEventListener("keyup", e=>{
+    keys[e.key] = false;
+});
 
-    coins.forEach((coin) => {
-        const coinRect = coin.getBoundingClientRect();
+function createEnemy(){
+    if(!gameRunning) return;
+
+    const enemy = document.createElement("div");
+    enemy.classList.add("enemy");
+
+    enemy.style.left = Math.random()*450 + "px";
+    enemy.style.top = "-50px";
+
+    game.appendChild(enemy);
+
+    moveEnemy(enemy);
+}
+
+function moveEnemy(enemy){
+
+    let y = -50;
+
+    function fall(){
+
+        if(!gameRunning){
+            enemy.remove();
+            return;
+        }
+
+        y += enemySpeed;
+        enemy.style.top = y + "px";
+
+        const enemyRect = enemy.getBoundingClientRect();
         const playerRect = player.getBoundingClientRect();
 
-        if (
-            playerRect.left < coinRect.right &&
-            playerRect.right > coinRect.left &&
-            playerRect.top < coinRect.bottom &&
-            playerRect.bottom > coinRect.top
-        ) {
-            coin.remove();
+        if(
+            enemyRect.left < playerRect.right &&
+            enemyRect.right > playerRect.left &&
+            enemyRect.top < playerRect.bottom &&
+            enemyRect.bottom > playerRect.top
+        ){
+            endGame();
+            return;
+        }
+
+        if(y > 700){
             score++;
             scoreText.textContent = "Puntos: " + score;
-            createCoin();
+
+            if(score % 10 === 0){
+                enemySpeed += 0.5;
+            }
+
+            enemy.remove();
+            return;
         }
-    });
+
+        requestAnimationFrame(fall);
+    }
+
+    requestAnimationFrame(fall);
 }
+
+function updatePlayer(){
+
+    if(!gameRunning) return;
+
+    if(keys["ArrowLeft"] || keys["a"]){
+        playerX -= 7;
+    }
+
+    if(keys["ArrowRight"] || keys["d"]){
+        playerX += 7;
+    }
+
+    if(playerX < 0) playerX = 0;
+    if(playerX > 450) playerX = 450;
+
+    player.style.left = playerX + "px";
+
+    requestAnimationFrame(updatePlayer);
+}
+
+function endGame(){
+    gameRunning = false;
+    finalScore.textContent = "Puntuación: " + score;
+    gameOverScreen.style.display = "flex";
+}
+
+function restart(){
+    location.reload();
+}
+
+setInterval(()=>{
+    if(gameRunning){
+        createEnemy();
+    }
+},800);
+
+updatePlayer();
 </script>
 
 </body>
-</html>S
+</html>
